@@ -18,14 +18,10 @@ import { defineRelations } from "drizzle-orm";
 // =========================
 
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-
-  email: varchar("email", {
-    length: 255,
-  }).notNull().unique(),
-
-  passwordHash: text("password_hash").notNull(),
-
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at", {
     withTimezone: true,
   }).defaultNow(),
@@ -35,11 +31,10 @@ export const users = pgTable("users", {
 // =========================
 // PARTIES
 // =========================
-
 export const parties = pgTable("parties", {
   id: serial("id").primaryKey(),
 
-  hostUserId: integer("host_user_id")
+  hostUserId: text("host_user_id")
     .notNull()
     .references(() => users.id, {
       onDelete: "cascade",
@@ -57,7 +52,6 @@ export const parties = pgTable("parties", {
     withTimezone: true,
   }).defaultNow(),
 });
-
 
 // =========================
 // PARTY MOVIES
@@ -99,7 +93,7 @@ export const partyMembers = pgTable("party_members", {
 
   guestId: uuid("guest_id"),
 
-  userId: integer("user_id")
+  userId: text("user_id")
     .references(() => users.id, {
       onDelete: "cascade",
     }),
@@ -112,7 +106,6 @@ export const partyMembers = pgTable("party_members", {
     withTimezone: true,
   }).defaultNow(),
 });
-
 
 // =========================
 // VOTES
@@ -148,7 +141,11 @@ export const votes = pgTable(
 
   (table) => [
     // One vote per party member
-    unique("unique_party_member_vote").on(table.partyMemberId),
+    unique("unique_party_member_movie_vote").on(
+  table.partyMemberId,
+  table.partyMovieId
+)
+
   ]
 );
 
@@ -211,3 +208,17 @@ export const relations = defineRelations(
     },
   })
 );
+
+// Insert types
+export type NewUser = typeof users.$inferInsert;
+export type NewParty = typeof parties.$inferInsert;
+export type NewPartyMember = typeof partyMembers.$inferInsert;
+export type NewPartyMovie = typeof partyMovies.$inferInsert;
+export type NewVote = typeof votes.$inferInsert;
+
+// Select types
+export type User = typeof users.$inferSelect;
+export type Party = typeof parties.$inferSelect;
+export type PartyMember = typeof partyMembers.$inferSelect;
+export type PartyMovie = typeof partyMovies.$inferSelect;
+export type Vote = typeof votes.$inferSelect;
