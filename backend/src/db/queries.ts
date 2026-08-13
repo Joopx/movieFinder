@@ -41,6 +41,37 @@ export const getPartyById = async (id: number) => {
   return party;
 };
 
+export const getPartyByCode = async (code: string) => {
+    const [party] = await db
+        .select()
+        .from(parties)
+        .where(eq(parties.code, code));
+
+    return party;
+};
+
+export const updatePartyStatus = async (
+    id: number,
+    status: string
+) => {
+    const [party] = await db
+        .update(parties)
+        .set({ status })
+        .where(eq(parties.id, id))
+        .returning();
+
+    return party;
+};
+
+export const deleteParty = async (id: number) => {
+    const [party] = await db
+        .delete(parties)
+        .where(eq(parties.id, id))
+        .returning();
+
+    return party;
+};
+
 //PARTY MEMBER QUERIES
 
 export const addPartyMembers = async (data: NewPartyMember) => {
@@ -121,3 +152,7 @@ export const getUserVote = async (
 export const getPartyByVotes = async (partyId: number) => {
   return db.select().from(votes).where(eq(votes.partyId, partyId));
 };
+export function upsertUser(arg0: { id: string; email: any; name: any; imageUrl: any; }) {
+    throw new Error("Function not implemented.");
+}
+

@@ -51,6 +51,10 @@ export const parties = pgTable("parties", {
   createdAt: timestamp("created_at", {
     withTimezone: true,
   }).defaultNow(),
+
+   lastActivityAt: timestamp("last_activity_at", {
+        withTimezone: true,
+    }).defaultNow(),
 });
 
 // =========================

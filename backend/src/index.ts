@@ -4,6 +4,8 @@ import path from "path";
 import cookieParser from "cookie-parser";
 import "dotenv/config";
 import { clerkMiddleware, clerkClient, getAuth } from '@clerk/express'
+import userRoutes from "./routes/userRoutes";
+import partyRoutes from "./routes/partiesRoutes";
 
 const app = express();
 
@@ -17,27 +19,18 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(clerkMiddleware());
 
-app.get("/", (req: Request, res: Response) => {
+app.get("/api/health", (req: Request, res: Response) => {
   res.json({
     message: "Welcome",
+    endpoints: {
+      users: "/api/users",
+      products: "/api/products",
+      commets: "/api/comments",
+    }
   });
 });
 
-app.get('/protected', async (req, res) => {
-  // Use `getAuth()` to get the user's `userId` and authentication status
-  const { isAuthenticated, userId } = getAuth(req)
-
-  // If user isn't authenticated, return a 401 error
-  if (!isAuthenticated) {
-    res.status(401).json({ error: 'User not authenticated' })
-    return
-  }
-
-  // Use Clerk's JavaScript Backend SDK to get the user's User object
-  const user = await clerkClient.users.getUser(userId)
-
-  res.json({ user })
-})
-
+app.use("/api/users", userRoutes);
+app.use("/api/party", partyRoutes);
 
 export default app;
