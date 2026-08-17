@@ -6,6 +6,9 @@ import "dotenv/config";
 import { clerkMiddleware, clerkClient, getAuth } from '@clerk/express'
 import userRoutes from "./routes/userRoutes";
 import partyRoutes from "./routes/partiesRoutes";
+import partyMemberRoutes from "./routes/partyMemberRoutes"
+import movieRoutes from "./routes/movieRoutes"
+import partyMoviesRoutes  from "./routes/partyMoviesRoutes"
 
 const app = express();
 
@@ -32,5 +35,8 @@ app.get("/api/health", (req: Request, res: Response) => {
 
 app.use("/api/users", userRoutes);
 app.use("/api/party", partyRoutes);
+app.use("/api/party", partyMemberRoutes);
+app.use("/api/movies", movieRoutes);
+app.use("/api/parties", partyMoviesRoutes);
 
 export default app;

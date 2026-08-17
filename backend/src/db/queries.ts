@@ -198,6 +198,22 @@ export const getPartyMovies = async (partyId: number) => {
     .where(eq(partyMovies.partyId, partyId));
 };
 
+export const removePartyMovie = async (
+  partyMovieId: number,
+  partyId: number
+) => {
+  const [movie] = await db
+    .delete(partyMovies)
+    .where(
+      and(
+        eq(partyMovies.id, partyMovieId),
+        eq(partyMovies.partyId, partyId)
+      )
+    )
+    .returning();
+
+  return movie;
+};
 // =========================
 // VOTE QUERIES
 // =========================
