@@ -261,3 +261,31 @@ export const getPartyVotes = async (partyId: number) => {
     .from(votes)
     .where(eq(votes.partyId, partyId));
 };
+
+export const getGuestVote = async (
+  partyId: number,
+  movieId: number,
+  guestId: string
+) => {
+  const member = await getPartyMemberByGuest(
+    partyId,
+    guestId
+  );
+
+  if (!member) {
+    return undefined;
+  }
+
+  const [vote] = await db
+    .select()
+    .from(votes)
+    .where(
+      and(
+        eq(votes.partyId, partyId),
+        eq(votes.partyMemberId, member.id),
+        eq(votes.partyMovieId, movieId)
+      )
+    );
+
+  return vote;
+};

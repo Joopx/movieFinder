@@ -9,6 +9,7 @@ import partyRoutes from "./routes/partiesRoutes";
 import partyMemberRoutes from "./routes/partyMemberRoutes"
 import movieRoutes from "./routes/movieRoutes"
 import partyMoviesRoutes  from "./routes/partyMoviesRoutes"
+import voteRoutes from "./routes/voteRoutes";
 
 const app = express();
 
@@ -38,5 +39,6 @@ app.use("/api/party", partyRoutes);
 app.use("/api/party", partyMemberRoutes);
 app.use("/api/movies", movieRoutes);
 app.use("/api/parties", partyMoviesRoutes);
+app.use("/api/parties",voteRoutes);
 
 export default app;
