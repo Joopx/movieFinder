@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getCurrentUser, syncUser } from "../controllers/usercontroller"
+import { getCurrentUser, syncUser } from "../controllers/userController"
 
 
 

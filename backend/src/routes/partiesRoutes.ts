@@ -18,4 +18,4 @@ router.get("/code/:code", getPartyByCode);
 
 router.get("/:partyId",deleteParty);
 
-export default Router ;
+export default router ;
