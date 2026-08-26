@@ -1,18 +1,19 @@
-import "./App.css";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
+//import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
+import useAuthReq from "./hooks/useAuthReq";
+import useUserSync from "./hooks/useUserSync"
 
 function App() {
+
+  const{isClerkLoaded,isSignedIn} = useAuthReq();
+  useUserSync()
+
+  if(!isClerkLoaded) return null;
   return (
     <>
-      <header>
-        <Show when="signed-out">
-          <SignInButton />
-          <SignUpButton />
-        </Show>
-        <Show when="signed-in">
-          <UserButton />
-        </Show>
-      </header>
+    <div className="min-h-screen bg-base-100">
+      
+    </div>
+     
     </>
   );
 }
