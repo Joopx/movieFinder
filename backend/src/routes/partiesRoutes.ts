@@ -16,6 +16,6 @@ router.get("/:partyId", getParty);
 
 router.get("/code/:code", getPartyByCode);
 
-router.get("/:partyId",deleteParty);
+router.delete("/:partyId",deleteParty);
 
 export default router ;
