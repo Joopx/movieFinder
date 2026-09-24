@@ -2,6 +2,7 @@ import { SignInButton, useAuth, useClerk } from "@clerk/react";
 import { useNavigate } from "react-router";
 import { useEffect } from "react";
 
+
 function HomePage() {
     const { isLoaded, isSignedIn } = useAuth();
     const { signOut } = useClerk();
@@ -15,6 +16,23 @@ function HomePage() {
 
     if (!isLoaded) {
         return <div>Loading...</div>;
+    }
+
+
+    const handleGuestLogin = () =>{
+
+        let guestId = localStorage.getItem("guestId");
+
+        if(!guestId){
+            guestId = crypto.randomUUID();
+            localStorage.setItem("guestId",guestId);
+        }
+
+        //setItem to guestMode basically mark the session as a guest
+        localStorage.setItem("guestMode","true");
+        
+        navigate("/user");
+        
     }
 
     const handleSignOut = async () => {
@@ -51,7 +69,7 @@ function HomePage() {
                             </button>
                         </SignInButton>
 
-                        <button className="rounded-lg bg-green-600 px-5 py-2 text-lg font-semibold text-white">
+                        <button className="rounded-lg bg-green-600 px-5 py-2 text-lg font-semibold text-white" onClick={handleGuestLogin}>
                             Guest Login
                         </button>
 
