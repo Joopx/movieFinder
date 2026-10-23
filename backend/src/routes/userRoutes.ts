@@ -10,8 +10,6 @@ const router = Router();
 
 router.post("/sync",syncUser);
 
-//requireAuth() is a clerk method , used to protect this router , if user isn't authentiicated, they can't call next() 
-//deprecated
 
 router.get("/user",getCurrentUser);
 

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useEffect } from "react";
 
 
+
 function HomePage() {
     const { isLoaded, isSignedIn } = useAuth();
     const { signOut } = useClerk();
@@ -10,7 +11,7 @@ function HomePage() {
 
     useEffect(() => {
         if (isLoaded && isSignedIn) {
-            navigate("/user");
+            navigate("/display-name");
         }
     }, [isLoaded, isSignedIn, navigate]);
 
@@ -31,7 +32,7 @@ function HomePage() {
         //setItem to guestMode basically mark the session as a guest
         localStorage.setItem("guestMode","true");
         
-        navigate("/user");
+        navigate("/display-name");
         
     }
 
@@ -62,7 +63,6 @@ function HomePage() {
 
                 {!isSignedIn && (
                     <div className="flex gap-4">
-
                         <SignInButton mode="redirect">
                             <button className="rounded-lg bg-purple-500 px-5 py-2 text-lg font-semibold text-black">
                                 User Login
