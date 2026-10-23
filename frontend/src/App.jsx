@@ -4,6 +4,7 @@ import useAuthReq from "./hooks/useAuthReq";
 import HomePage from "./pages/HomePage";
 import UserPage from "./pages/UserPage";
 import DisplayNamePage from "./pages/DisplayNamePage";
+import PartyPage from "./pages/PartyPage"
 
 function App() {
   const { isClerkLoaded } = useAuthReq();
@@ -19,6 +20,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/display-name" element={<DisplayNamePage />} />
           <Route path="/user" element={<UserPage />} />
+          <Route path="/user/Party" element={<PartyPage />}/>
         </Routes>
       </main>
     </div>

@@ -64,7 +64,7 @@ function UserPage() {
           {/* Create Party
               Only authenticated users can create a party */}
           {!isGuest && isSignedIn && (
-            <Link to="/party/create">
+            <Link to="/user/party">
               <button className="rounded-lg bg-purple-500 px-8 py-3 text-lg font-semibold text-black">
                 Create Party
               </button>
@@ -72,7 +72,7 @@ function UserPage() {
           )}
 
           {/* Both users and guests can join */}
-          <Link to="/party/join">
+          <Link to="/user/join-party">
             <button className="rounded-lg bg-green-600 px-10 py-3 text-lg font-semibold text-white">
               Join Party
             </button>
