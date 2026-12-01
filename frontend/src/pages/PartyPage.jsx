@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+
 const initialMovies = [
   {
     id: 1,

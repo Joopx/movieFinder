@@ -214,6 +214,25 @@ export const removePartyMovie = async (
 
   return movie;
 };
+
+
+// Get a movie only if it belongs to the specified party
+export const getPartyMovieById = async (
+  partyMovieId: number,
+  partyId: number
+) => {
+  const [movie] = await db
+    .select()
+    .from(partyMovies)
+    .where(
+      and(
+        eq(partyMovies.id, partyMovieId),
+        eq(partyMovies.partyId, partyId)
+      )
+    );
+
+  return movie;
+};
 // =========================
 // VOTE QUERIES
 // =========================
@@ -284,6 +303,39 @@ export const getGuestVote = async (
         eq(votes.partyId, partyId),
         eq(votes.partyMemberId, member.id),
         eq(votes.partyMovieId, movieId)
+      )
+    );
+
+  return vote;
+};
+
+// Get all votes cast by a specific party member
+export const getMemberVotes = async (
+  partyId: number,
+  memberId: number
+) => {
+  return db
+    .select()
+    .from(votes)
+    .where(
+      and(
+        eq(votes.partyId, partyId),
+        eq(votes.partyMemberId, memberId)
+      )
+    );
+};
+// Get a member's existing vote in the entire party
+export const getMemberVote = async (
+  partyId: number,
+  memberId: number
+) => {
+  const [vote] = await db
+    .select()
+    .from(votes)
+    .where(
+      and(
+        eq(votes.partyId, partyId),
+        eq(votes.partyMemberId, memberId)
       )
     );
 

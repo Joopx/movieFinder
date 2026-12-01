@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
 import { getAuth } from "@clerk/express";
+import { eq } from "drizzle-orm";
 import * as queries from "../db/queries";
-
-const generatePartyCode = () => {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-};
+import { db } from "../db";
+import { parties } from "../db/schema";
+import { generatePartyCode } from "../utils/generatePartyCode";
 
 // CREATE PARTY
 export const createParty = async (req: Request, res: Response) => {
@@ -17,26 +17,38 @@ export const createParty = async (req: Request, res: Response) => {
       });
     }
 
-    let code: string;
+    let partyCode: string;
     let existingParty;
 
+    // Generate a code until we find one that isn't already used
     do {
-      code = generatePartyCode();
-      existingParty = await queries.getPartyByCode(code);
+      partyCode = generatePartyCode();
+
+      [existingParty] = await db
+        .select()
+        .from(parties)
+        .where(eq(parties.code, partyCode));
     } while (existingParty);
 
-    const party = await queries.createParty({
-      hostUserId: userId,
-      code,
-      status: "waiting",
-    });
+    // Save the new party
+    const [newParty] = await db
+      .insert(parties)
+      .values({
+        code: partyCode,
+        hostUserId: userId,
+        status: "waiting",
+      })
+      .returning();
 
-    return res.status(201).json(party);
-  } catch (err) {
-    console.error("Error creating party:", err);
+    return res.status(201).json({
+      message: "Party created successfully",
+      party: newParty,
+    });
+  } catch (error) {
+    console.error("Error creating party:", error);
 
     return res.status(500).json({
-      error: "Failed to create party",
+      message: "Failed to create party",
     });
   }
 };
