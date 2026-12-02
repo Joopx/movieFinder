@@ -16,3 +16,4 @@ export const useMovieDetails = (movieId) => {
     enabled: !!movieId,
   });
 };
+    

@@ -13,7 +13,7 @@ import voteRoutes from "./routes/voteRoutes";
 
 const app = express();
 
-const PORT = process.env.PORT || 3000
+
 
 app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
 
@@ -22,6 +22,7 @@ app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(clerkMiddleware());
+
 
 app.get("/api/health", (req: Request, res: Response) => {
   res.json({
@@ -40,5 +41,6 @@ app.use("/api/party", partyMemberRoutes);
 app.use("/api/movies", movieRoutes);
 app.use("/api/parties", partyMoviesRoutes);
 app.use("/api/parties",voteRoutes);
+
 
 export default app;

@@ -1,14 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   getParty,
   getPartyByCode,
   createParty,
-  updatePartyByStatus,
   deleteParty,
-} from "../lib/api.js";
+} from "../lib/api";
 
-//get party by id
+// Get party by ID
 export const useParty = (partyId) => {
   return useQuery({
     queryKey: ["party", partyId],
@@ -17,7 +21,7 @@ export const useParty = (partyId) => {
   });
 };
 
-//get party by code
+// Get party by invite code
 export const usePartyByCode = (code) => {
   return useQuery({
     queryKey: ["party", "code", code],
@@ -26,7 +30,7 @@ export const usePartyByCode = (code) => {
   });
 };
 
-//create party
+// Create party
 export const useCreateParty = () => {
   const queryClient = useQueryClient();
 
@@ -40,19 +44,7 @@ export const useCreateParty = () => {
   });
 };
 
-//update party status
-export const useUpdatePartyStatus = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ partyId, status }) => updatePartyByStatus(partyId, status),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["party", variables.partyId],
-      });
-    },
-  });
-};
-
+// Delete party
 export const useDeleteParty = () => {
   const queryClient = useQueryClient();
 

@@ -1,4 +1,4 @@
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { useAuth, useUser } from "@clerk/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { syncUser } from "../lib/api";
@@ -8,12 +8,19 @@ function useUserSync() {
   const { user } = useUser();
   const hasSyncedRef = useRef(false);
 
-  const { mutate: syncUserMutation, isPending, isSuccess } = useMutation({
+  const {
+    mutate: syncUserMutation,
+    isPending,
+    isSuccess,
+    isError,
+  } = useMutation({
     mutationFn: syncUser,
   });
 
   useEffect(() => {
-    if (!isSignedIn || !user || isPending || hasSyncedRef.current) return;
+    if (!isSignedIn || !user || isPending || hasSyncedRef.current) {
+      return;
+    }
 
     syncUserMutation(
       {
@@ -22,14 +29,18 @@ function useUserSync() {
         imageUrl: user.imageUrl || "",
       },
       {
-        onSettled: () => {
+        onSuccess: () => {
           hasSyncedRef.current = true;
         },
       }
     );
-  }, [isSignedIn, user, syncUserMutation, isPending]);
+  }, [isSignedIn, user, isPending, syncUserMutation]);
 
-  return { isSynced: isSuccess };
+  return {
+    isSynced: isSuccess,
+    isSyncing: isPending,
+    syncError: isError,
+  };
 }
 
-export default useUserSync;
+export default useUserSync;        
