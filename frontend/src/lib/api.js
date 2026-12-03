@@ -18,11 +18,13 @@ export const createParty = async () => {
   return data;
 };
 
-export const getParty = async (partyId) => {
-  const { data } = await api.get(`/party/${partyId}`);
+export const getParty = async (partyId, guestId) => {
+  const { data } = await api.get(`/party/${partyId}`, {
+    params: guestId ? { guestId } : {},
+  });
+
   return data;
 };
-
 export const getPartyByCode = async (code) => {
   const { data } = await api.get(`/party/code/${code}`);
   return data;

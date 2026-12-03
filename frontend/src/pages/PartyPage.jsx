@@ -1,5 +1,8 @@
-
 import { useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useAuth, useClerk } from "@clerk/react";
+import { useParty } from "../hooks/useParty";
+
 import {
   CircleUser,
   Copy,
@@ -10,8 +13,8 @@ import {
   Plus,
   ThumbsUp,
   Trash2,
+  LogOut,
 } from "lucide-react";
-
 
 const initialMovies = [
   {
@@ -19,8 +22,7 @@ const initialMovies = [
     title: "Interstellar",
     year: 2014,
     genre: "Sci-Fi",
-    poster:
-      "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
     votes: 2,
     addedBy: "You",
   },
@@ -29,8 +31,7 @@ const initialMovies = [
     title: "Inception",
     year: 2010,
     genre: "Thriller",
-    poster:
-      "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
     votes: 1,
     addedBy: "Alex",
   },
@@ -42,32 +43,28 @@ const sampleMovies = [
     title: "The Dark Knight",
     year: 2008,
     genre: "Action",
-    poster:
-      "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
   },
   {
     id: 102,
     title: "Dune: Part Two",
     year: 2024,
     genre: "Sci-Fi",
-    poster:
-      "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
   },
   {
     id: 103,
     title: "The Shawshank Redemption",
     year: 1994,
     genre: "Drama",
-    poster:
-      "https://image.tmdb.org/t/p/w500/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
   },
   {
     id: 104,
     title: "Spider-Man: Into the Spider-Verse",
     year: 2018,
     genre: "Animation",
-    poster:
-      "https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
+    poster: "https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
   },
 ];
 
@@ -77,15 +74,36 @@ const initialMembers = [
   { id: 3, name: "Sam", role: "Member" },
 ];
 
+
+
 function PartyPage() {
+  const navigate = useNavigate();
+
+  const { isSignedIn } = useAuth();
+  const { signOut } = useClerk();
+
+  const isGuest = localStorage.getItem("guestMode") === "true";
+
+const guestId = isGuest? localStorage.getItem("guestId"): null;
+
   const [activeTab, setActiveTab] = useState("voting");
   const [movies, setMovies] = useState(initialMovies);
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState(false);
   const [votedMovies, setVotedMovies] = useState([]);
   const [members] = useState(initialMembers);
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const partyCode = "MOVIE123";
+  const location = useLocation();
+  const party = location.state?.party;
+
+  const partyId = party?.id;
+
+  const { data: partyData, isLoading, isError } = useParty(partyId,guestId);
+
+  const partyCode = partyData?.code || party?.code || "";
+
+  //here
 
   const filteredMovies = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -93,7 +111,7 @@ function PartyPage() {
     return sampleMovies.filter(
       (movie) =>
         movie.title.toLowerCase().includes(query) &&
-        !movies.some((added) => added.id === movie.id)
+        !movies.some((added) => added.id === movie.id),
     );
   }, [search, movies]);
 
@@ -115,7 +133,7 @@ function PartyPage() {
     setVotedMovies((current) =>
       alreadyVoted
         ? current.filter((id) => id !== movieId)
-        : [...current, movieId]
+        : [...current, movieId],
     );
 
     setMovies((current) =>
@@ -123,24 +141,17 @@ function PartyPage() {
         movie.id === movieId
           ? {
               ...movie,
-              votes: Math.max(
-                0,
-                movie.votes + (alreadyVoted ? -1 : 1)
-              ),
+              votes: Math.max(0, movie.votes + (alreadyVoted ? -1 : 1)),
             }
-          : movie
-      )
+          : movie,
+      ),
     );
   }
 
   function removeMovie(movieId) {
-    setMovies((current) =>
-      current.filter((movie) => movie.id !== movieId)
-    );
+    setMovies((current) => current.filter((movie) => movie.id !== movieId));
 
-    setVotedMovies((current) =>
-      current.filter((id) => id !== movieId)
-    );
+    setVotedMovies((current) => current.filter((id) => id !== movieId));
   }
 
   async function copyCode() {
@@ -153,49 +164,106 @@ function PartyPage() {
     }
   }
 
+  // Sign out registered users
+  async function handleSignOut() {
+    try {
+      await signOut();
+
+      localStorage.removeItem("guestMode");
+      localStorage.removeItem("guestId");
+
+      navigate("/");
+    } catch (error) {
+      console.error("Failed to sign out:", error);
+    }
+  }
+
   const tabs = [
     { id: "voting", label: "Voting List", icon: ThumbsUp },
     { id: "find", label: "Find Movies", icon: Search },
     { id: "members", label: "Members", icon: Users },
   ];
 
+  if (!partyId) {
+    return <p className="text-white">Party information not found.</p>;
+  }
+
+  if (isLoading) {
+    return <p className="text-white">Loading Party...</p>;
+  }
+  if (isError) {
+    return <p className="text-red-400">Failed to load party.</p>;
+  }
+  
   return (
     <main className="min-h-screen text text-white">
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
         {/* Header */}
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            
-
             <h1 className="text-4xl font-bold tracking-tight sm:text-4xl">
               MoviePicker
             </h1>
           </div>
 
-          <button
-            type="button"
-            aria-label="User profile"
-            className="rounded-full border border-white/10 p-2 text-gray-300 transition hover:bg-white/10"
-          >
-            <CircleUser size={30} />
-          </button>
+          {/* User menu */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="User profile"
+              aria-expanded={showUserMenu}
+              onClick={() => setShowUserMenu((current) => !current)}
+              className="rounded-full border border-white/10 p-2 text-gray-300 transition hover:bg-white/10"
+            >
+              <CircleUser size={30} />
+            </button>
+
+            {showUserMenu && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#151520] shadow-xl">
+                {!isGuest && isSignedIn && (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+                  >
+                    <LogOut size={18} />
+                    Sign Out
+                  </button>
+                )}
+
+                {isGuest && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem("guestMode");
+                      localStorage.removeItem("guestId");
+                      navigate("/");
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+                  >
+                    <LogOut size={18} />
+                    Exit Guest Session
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Party details */}
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#2f2f69] p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-
               <div className="mt-3 flex items-center gap-2 text-4xs text-gray-400">
                 <span className="h-2 w-2 rounded-full bg-green-400" />
-                Party active 
+                Party active
                 <span className="text-gray-600">•</span>
                 <Users size={16} />
                 {members.length} members
               </div>
             </div>
 
-            <div className="rounded-xl border border-white/10  bg-[#595980] p-4">
+            <div className="rounded-xl border border-white/10 bg-[#595980] p-4">
               <p className="text-2xs text-gray-300">PARTY CODE</p>
 
               <div className="mt-2 flex items-center justify-between gap-4">
@@ -246,7 +314,6 @@ function PartyPage() {
                 <h2 className="text-2xl font-bold sm:text-2xl">
                   Vote for a movie
                 </h2>
-                
               </div>
 
               <button
@@ -262,9 +329,7 @@ function PartyPage() {
             {movies.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center">
                 <Film className="mx-auto text-gray-500" size={40} />
-                <h3 className="mt-4 text-lg font-semibold">
-                  No movies yet
-                </h3>
+                <h3 className="mt-4 text-lg font-semibold">No movies yet</h3>
                 <p className="mt-2 text-sm text-gray-600">
                   Find a movie and add it to your voting list.
                 </p>
@@ -413,9 +478,7 @@ function PartyPage() {
         {/* Members */}
         {activeTab === "members" && (
           <section className="mt-7">
-            <h2 className="text-xl font-bold sm:text-2xl">
-              Party members
-            </h2>
+            <h2 className="text-xl font-bold sm:text-2xl">Party members</h2>
 
             <p className="mt-2 text-sm text-gray-400">
               Everyone watching and voting together.
@@ -433,9 +496,7 @@ function PartyPage() {
 
                   <div className="flex-1">
                     <p className="font-semibold">{member.name}</p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {member.role}
-                    </p>
+                    <p className="mt-1 text-xs text-gray-400">{member.role}</p>
                   </div>
 
                   {member.role === "Host" && (
@@ -462,19 +523,7 @@ export default PartyPage;
 
 
 
-
-
-
-
-
-
-
-
-
-
 // import CircleUser from  "../assets/circle-user.svg"
-
-
 
 // function PartyPage(){
 
@@ -490,4 +539,3 @@ export default PartyPage;
 // }
 
 // export default PartyPage;
-

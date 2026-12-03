@@ -13,11 +13,12 @@ import {
 } from "../lib/api";
 
 // Get party by ID
-export const useParty = (partyId) => {
+export const useParty = (partyId,guestId) => {
   return useQuery({
-    queryKey: ["party", partyId],
-    queryFn: () => getParty(partyId),
+    queryKey: ["party", partyId,guestId],
+    queryFn: () => getParty(partyId,guestId),
     enabled: !!partyId,
+    retry:false,  //todo after completing remove it
   });
 };
 

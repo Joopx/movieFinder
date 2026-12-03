@@ -11,7 +11,7 @@ function HomePage() {
 
     useEffect(() => {
         if (isLoaded && isSignedIn) {
-            navigate("/display-name");
+            navigate("/user");
         }
     }, [isLoaded, isSignedIn, navigate]);
 
@@ -32,7 +32,7 @@ function HomePage() {
         //setItem to guestMode basically mark the session as a guest
         localStorage.setItem("guestMode","true");
         
-        navigate("/display-name");
+        navigate("/user");
         
     }
 

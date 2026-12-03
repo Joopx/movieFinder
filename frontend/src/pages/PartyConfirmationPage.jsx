@@ -1,11 +1,14 @@
 
 import { useLocation, useNavigate } from "react-router";
+import { useState } from "react";
+import { Copy, Check } from "lucide-react";
 
 function PartyConfirmationPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
   const party = location.state?.party;
+  const [copied, setCopied] = useState(false);
 
   // If someone opens this page without creating a party,
   // send them back to the user page.
@@ -14,17 +17,21 @@ function PartyConfirmationPage() {
     return null;
   }
 
-  const handleCopyCode = async () => {
+  async function copyCode() {
     try {
       await navigator.clipboard.writeText(party.code);
-      alert("Party code copied!");
+      setCopied(true);
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 1500);
     } catch (error) {
       console.error("Failed to copy party code:", error);
     }
-  };
+  }
 
   const handleEnterParty = () => {
-    navigate(`/user/Party`, {
+    navigate("/user/Party", {
       state: { party },
     });
   };
@@ -51,10 +58,11 @@ function PartyConfirmationPage() {
           </h2>
 
           <button
-            onClick={handleCopyCode}
-            className="mt-4 rounded-lg bg-purple-500 px-6 py-2 font-semibold text-white"
+            onClick={copyCode}
+            className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-purple-500 px-6 py-2 font-semibold text-white"
           >
-            Copy Code
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            {copied ? "Copied" : "Copy Code"}
           </button>
         </div>
 
