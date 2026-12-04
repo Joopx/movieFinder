@@ -1,4 +1,3 @@
-
 import {
   useQuery,
   useMutation,
@@ -6,38 +5,45 @@ import {
 } from "@tanstack/react-query";
 
 import {
-  getPartyMovies,
+  searchMovies,
   addMovieToParty,
-  removeMovieFromParty,
+  getPartyMovies,removeMovieFromParty
 } from "../lib/api";
 
-import { searchMovies } from "../lib/api";
+// Search movies from TMDB
+export const useSearchMovies = (query) =>
+  useQuery({
+    queryKey: ["searchMovies", query],
+    queryFn: () => searchMovies(query),
+    enabled: query.trim().length >= 2,
+  });
 
-// Get all movies in a party
-export const usePartyMovies = (partyId) => {
-  return useQuery({
+// Get movies added to a party
+export const usePartyMovies = (partyId) =>
+  useQuery({
     queryKey: ["partyMovies", partyId],
-    queryFn: () => getPartyMovies(partyId),
+    queryFn: async () => {
+      const data = await getPartyMovies(partyId);
+      return data.movies;
+    },
     enabled: !!partyId,
   });
-};
 
-// Add a movie
-export const useAddMovie = () => {
+// Add a movie to a party
+export const useAddMovieToParty = (partyId) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ partyId, movie }) =>
+    mutationFn: (movie) =>
       addMovieToParty({ partyId, movie }),
 
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["partyMovies", variables.partyId],
+        queryKey: ["partyMovies", partyId],
       });
     },
   });
 };
-
 // Remove a movie
 export const useRemoveMovie = () => {
   const queryClient = useQueryClient();
@@ -58,11 +64,3 @@ export const useRemoveMovie = () => {
   });
 };
 
-//search movie
-export const useSearchMovies = (query) => {
-  return useQuery({
-    queryKey: ["searchMovies", query],
-    queryFn: () => searchMovies(query),
-    enabled: query.trim().length >= 2,
-  });
-};

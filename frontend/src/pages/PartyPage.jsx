@@ -1,9 +1,13 @@
-import {  useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth, useClerk } from "@clerk/react";
 import { useParty } from "../hooks/useParty";
 import { usePartyMembers } from "../hooks/usePartyMembers";
-import { useSearchMovies } from "../hooks/usePartyMovies";
+import {
+  useSearchMovies,
+  usePartyMovies,
+  useAddMovieToParty,
+} from "../hooks/usePartyMovies";
 
 import {
   CircleUser,
@@ -18,32 +22,10 @@ import {
   LogOut,
 } from "lucide-react";
 
-const initialMovies = [
-  {
-    id: 1,
-    title: "Interstellar",
-    year: 2014,
-    genre: "Sci-Fi",
-    poster: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-    votes: 2,
-    addedBy: "You",
-  },
-  {
-    id: 2,
-    title: "Inception",
-    year: 2010,
-    genre: "Thriller",
-    poster: "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
-    votes: 1,
-    addedBy: "Alex",
-  },
-];
-
-
 function PartyPage() {
   const navigate = useNavigate();
 
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, userId } = useAuth();
   const { signOut } = useClerk();
 
   const isGuest = localStorage.getItem("guestMode") === "true";
@@ -51,7 +33,6 @@ function PartyPage() {
   const guestId = isGuest ? localStorage.getItem("guestId") : null;
 
   const [activeTab, setActiveTab] = useState("voting");
-  const [movies, setMovies] = useState(initialMovies);
   const [search, setSearch] = useState("");
   const {
     data: searchResults = [],
@@ -60,7 +41,6 @@ function PartyPage() {
   } = useSearchMovies(search);
 
   const [copied, setCopied] = useState(false);
-  const [votedMovies, setVotedMovies] = useState([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const location = useLocation();
@@ -76,47 +56,52 @@ function PartyPage() {
   const { data: partyData, isLoading, isError } = useParty(partyId, guestId);
 
   const partyCode = partyData?.code || party?.code || "";
+  // Get movies already added to this party
+  const {
+    data: partyMovies = [],
+    isLoading: partyMoviesLoading,
+    isError: partyMoviesError,
+  } = usePartyMovies(partyId);
 
+  // Add movie mutation
+  const addMovieMutation = useAddMovieToParty(partyId);
+
+  // Check whether current user is the host
+  const isHost = isSignedIn && partyData?.hostUserId === userId;
   //here
 
   function addMovie(movie) {
-    if (movies.some((item) => item.id === movie.id)) return;
+    // Prevent duplicate movies
+    const alreadyAdded = partyMovies.some((item) => item.tmdbId === movie.id);
 
-    setMovies((current) => [
-      ...current,
-      { ...movie, votes: 0, addedBy: "You" },
-    ]);
+    if (alreadyAdded) return;
 
-    setSearch("");
-    setActiveTab("voting");
+    const movieData = {
+      tmdbId: movie.id,
+      movieName: movie.title,
+      movieGenre: movie.genre_ids ?? [],
+      movieDescription: movie.overview ?? null,
+      movieImage: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : null,
+
+      // Include guest ID for guest users
+      ...(guestId ? { guestId } : {}),
+    };
+
+    addMovieMutation.mutate(movieData, {
+      onSuccess: () => {
+        setSearch("");
+        setActiveTab("voting");
+      },
+    });
   }
 
-  function toggleVote(movieId) {
-    const alreadyVoted = votedMovies.includes(movieId);
+  // function removeMovie(movieId) {
+  //   setMovies((current) => current.filter((movie) => movie.id !== movieId));
 
-    setVotedMovies((current) =>
-      alreadyVoted
-        ? current.filter((id) => id !== movieId)
-        : [...current, movieId],
-    );
-
-    setMovies((current) =>
-      current.map((movie) =>
-        movie.id === movieId
-          ? {
-              ...movie,
-              votes: Math.max(0, movie.votes + (alreadyVoted ? -1 : 1)),
-            }
-          : movie,
-      ),
-    );
-  }
-
-  function removeMovie(movieId) {
-    setMovies((current) => current.filter((movie) => movie.id !== movieId));
-
-    setVotedMovies((current) => current.filter((id) => id !== movieId));
-  }
+  //   setVotedMovies((current) => current.filter((id) => id !== movieId));
+  // }
 
   async function copyCode() {
     try {
@@ -271,102 +256,109 @@ function PartyPage() {
         </nav>
 
         {/* Voting List */}
-        {activeTab === "voting" && (
-          <section className="mt-7">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-2xl font-bold sm:text-2xl">
-                  Vote for a movie
-                </h2>
-              </div>
+       {/* Voting List */}
+{activeTab === "voting" && (
+  <section className="mt-7">
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <div>
+        <h2 className="text-2xl font-bold sm:text-2xl">
+          Vote for a movie
+        </h2>
+      </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("find")}
-                className="flex shrink-0 items-center gap-2 rounded-xl bg-fuchsia-600 px-3 py-3 text-sm font-semibold transition hover:bg-fuchsia-500 sm:px-4"
-              >
-                <Plus size={18} />
-                Add movie
-              </button>
-            </div>
+      <button
+        type="button"
+        onClick={() => setActiveTab("find")}
+        className="flex shrink-0 items-center gap-2 rounded-xl bg-fuchsia-600 px-3 py-3 text-sm font-semibold transition hover:bg-fuchsia-500 sm:px-4"
+      >
+        <Plus size={18} />
+        Add movie
+      </button>
+    </div>
 
-            {movies.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center">
-                <Film className="mx-auto text-gray-500" size={40} />
-                <h3 className="mt-4 text-lg font-semibold">No movies yet</h3>
-                <p className="mt-2 text-sm text-gray-600">
-                  Find a movie and add it to your voting list.
+    {partyMoviesLoading ? (
+      <p className="py-10 text-center text-gray-400">
+        Loading party movies...
+      </p>
+    ) : partyMoviesError ? (
+      <p className="py-10 text-center text-red-400">
+        Failed to load party movies.
+      </p>
+    ) : partyMovies.length === 0 ? (
+      <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center">
+        <Film className="mx-auto text-gray-500" size={40} />
+
+        <h3 className="mt-4 text-lg font-semibold">
+          No movies yet
+        </h3>
+
+        <p className="mt-2 text-sm text-gray-600">
+          Find a movie and add it to your voting list.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("find")}
+          className="mt-5 rounded-xl bg-fuchsia-600 px-5 py-3 font-semibold"
+        >
+          Find movies
+        </button>
+      </div>
+    ) : (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {partyMovies.map((movie) => (
+          <article
+            key={movie.id}
+            className="overflow-hidden rounded-2xl border border-white/10 bg-[#151520]"
+          >
+            <div className="flex gap-4 p-4">
+              <img
+                src={movie.movieImage || "/no-poster.png"}
+                alt={`${movie.movieName} poster`}
+                className="h-36 w-24 shrink-0 rounded-lg bg-gray-800 object-cover"
+                loading="lazy"
+              />
+
+              <div className="flex min-w-0 flex-1 flex-col">
+                <h3 className="line-clamp-2 font-bold">
+                  {movie.movieName}
+                </h3>
+
+                <p className="mt-2 line-clamp-3 text-sm text-gray-400">
+                  {movie.movieDescription || "No description available."}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("find")}
-                  className="mt-5 rounded-xl bg-fuchsia-600 px-5 py-3 font-semibold"
-                >
-                  Find movies
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {[...movies]
-                  .sort((a, b) => b.votes - a.votes)
-                  .map((movie) => (
-                    <article
-                      key={movie.id}
-                      className="overflow-hidden rounded-2xl border border-white/10 bg-[#151520]"
+
+                <div className="mt-auto flex items-center gap-2 pt-4">
+                  {/* Voting will be connected to backend later */}
+                  <button
+                    type="button"
+                    disabled
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-gray-400"
+                  >
+                    <ThumbsUp size={16} />
+                    Vote
+                  </button>
+
+                  {/* Host-only remove button */}
+                  {isHost && (
+                    <button
+                      type="button"
+                      disabled
+                      aria-label={`Remove ${movie.movieName}`}
+                      className="rounded-lg p-2 text-gray-500"
                     >
-                      <div className="flex gap-4 p-4">
-                        <img
-                          src={movie.poster}
-                          alt={`${movie.title} poster`}
-                          className="h-36 w-24 shrink-0 rounded-lg bg-gray-800 object-cover"
-                          loading="lazy"
-                        />
-
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <h3 className="line-clamp-2 font-bold">
-                            {movie.title}
-                          </h3>
-
-                          <p className="mt-1 text-sm text-gray-400">
-                            {movie.year} · {movie.genre}
-                          </p>
-
-                          <p className="mt-3 text-sm text-gray-300">
-                            Added by {movie.addedBy}
-                          </p>
-
-                          <div className="mt-auto flex items-center gap-2 pt-4">
-                            <button
-                              type="button"
-                              onClick={() => toggleVote(movie.id)}
-                              aria-pressed={votedMovies.includes(movie.id)}
-                              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                                votedMovies.includes(movie.id)
-                                  ? "bg-fuchsia-600 text-white"
-                                  : "bg-white/10 hover:bg-white/20"
-                              }`}
-                            >
-                              <ThumbsUp size={16} />
-                              {movie.votes}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => removeMovie(movie.id)}
-                              aria-label={`Remove ${movie.title}`}
-                              className="rounded-lg p-2 text-gray-400 transition hover:bg-red-500/15 hover:text-red-400"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-          </section>
-        )}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+)}
 
         {/* Find Movies */}
         {activeTab === "find" && (
@@ -391,6 +383,13 @@ function PartyPage() {
                 className="w-full bg-transparent text-white outline-none placeholder:text-gray-500"
               />
             </div>
+            {/* Add movie error */}
+            {addMovieMutation.isError && (
+              <p className="mt-4 text-sm text-red-400">
+                {addMovieMutation.error?.response?.data?.error ||
+                  "Failed to add movie. Please try again."}
+              </p>
+            )}
 
             {/* Search results */}
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
@@ -440,10 +439,27 @@ function PartyPage() {
                       <button
                         type="button"
                         onClick={() => addMovie(movie)}
-                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-fuchsia-600 px-2 py-2.5 text-sm font-semibold transition hover:bg-fuchsia-500"
+                        disabled={
+                          addMovieMutation.isPending ||
+                          partyMovies.some((item) => item.tmdbId === movie.id)
+                        }
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-fuchsia-600 px-2 py-2.5 text-sm font-semibold transition hover:bg-fuchsia-500 disabled:cursor-not-allowed disabled:bg-gray-600"
                       >
-                        <Plus size={17} />
-                        Add
+                        {partyMovies.some(
+                          (item) => item.tmdbId === movie.id,
+                        ) ? (
+                          <>
+                            <Check size={17} />
+                            Added
+                          </>
+                        ) : addMovieMutation.isPending ? (
+                          "Adding..."
+                        ) : (
+                          <>
+                            <Plus size={17} />
+                            Add
+                          </>
+                        )}
                       </button>
                     </div>
                   </article>

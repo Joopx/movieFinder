@@ -1,75 +1,88 @@
 import {Request,Response} from "express";
 import * as queries from "../db/queries";
 import { getAuth } from "@clerk/express";
-import { error } from "node:console";
 
 
-export const addMovieParty = async(req:Request, res:Response) =>{
-    try{
-
-        const {userId} = getAuth(req);
-
-        if(!userId){
-           return res.status(401).json({
-                error: "Unauthorized",
-            })
-        }
-
-        const partyId = Number(req.params.partyId);
-
-        if(Number.isNaN(partyId)){
-            return res.status(400).json({
-                error: "Invalid party ID",
-            })
-        }
-
-        const party = await queries.getPartyById(partyId);
-
-        if(!party){
-            return res.status(404).json({
-                error: "Party not found"
-            })
-        }
-
-        const {movieId, movieName,movieGenre, movieDescription,movieImage,tmdbId} = req.body ;
-        
-        if(!movieId || !tmdbId ){
-            return res.status(400).json({
-                error: "movieId and tmdbId is required "
-            })
-        }
-        
-        if(party.hostUserId !== userId){
-            return res.status(403).json({
-                error : "Only the host can add movies",
-            })
-        }
-
-        const movie = await queries.addPartyMovie({
-            partyId,
-            movieName,
-            movieGenre : movieGenre ?? null,
-            movieDescription: movieDescription ?? null,
-            movieImage : movieImage?? null,
-            tmdbId: Number(tmdbId),
-
-            
-        })
-
-        return res.status(201).json({
-            message: "Movie added to the party",
-            movie,
-        })
 
 
-    }catch(error){
-        console.error("Error adding movie to party:", error);
+export const addMovieParty = async (req: Request, res: Response) => {
+  try {
+    const { userId } = getAuth(req);
+    const guestId = req.body.guestId;
 
-        return res.status(500).json({
-            error: "Failed to add movie to party",
-        })
+    const partyId = Number(req.params.partyId);
+
+    if (!Number.isInteger(partyId) || partyId <= 0) {
+      return res.status(400).json({ error: "Invalid party ID" });
     }
-}
+
+    const party = await queries.getPartyById(partyId);
+
+    if (!party) {
+      return res.status(404).json({ error: "Party not found" });
+    }
+
+    // Check whether the requester belongs to this party
+    const member = userId
+      ? await queries.getPartyMemberByUser(partyId, userId)
+      : guestId
+        ? await queries.getPartyMemberByGuest(partyId, guestId)
+        : null;
+
+    if (!member) {
+      return res.status(403).json({
+        error: "Only party members can add movies",
+      });
+    }
+
+    const {
+      movieName,
+      movieGenre,
+      movieDescription,
+      movieImage,
+      tmdbId,
+    } = req.body;
+
+    if (
+      !movieName?.trim() ||
+      !Number.isInteger(Number(tmdbId)) ||
+      Number(tmdbId) <= 0
+    ) {
+      return res.status(400).json({
+        error: "Invalid movie details",
+      });
+    }
+
+    const movie = await queries.addPartyMovie({
+      partyId,
+      movieName: movieName.trim(),
+      movieGenre: movieGenre ?? null,
+      movieDescription: movieDescription ?? null,
+      movieImage: movieImage ?? null,
+      tmdbId: Number(tmdbId),
+    });
+
+    return res.status(201).json({
+      message: "Movie added to the party",
+      movie,
+    });
+
+  } catch (error) {
+    console.error("Error adding movie to party:", error);
+
+    // PostgreSQL duplicate constraint error
+    if ((error as any).code === "23505") {
+      return res.status(409).json({
+        error: "This movie has already been added to the party",
+      });
+    }
+
+    return res.status(500).json({
+      error: "Failed to add movie to party",
+    });
+  }
+};
+
 
 export const getPartyMovies = async(req:Request, res:Response)=>{
     try{
@@ -157,7 +170,7 @@ export const removeMovieFromParty = async(req:Request, res:Response) =>{
             message: "Movie removed from party",
             movie,
         })
-    }catch(erro){
+    }catch(error){
         console.error("Error removing movie from party:",error);
 
         return res.status(500).json({

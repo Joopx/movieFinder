@@ -12,7 +12,6 @@ import {
 
 import { defineRelations } from "drizzle-orm";
 
-
 // =========================
 // USERS
 // =========================
@@ -26,7 +25,6 @@ export const users = pgTable("users", {
     withTimezone: true,
   }).defaultNow(),
 });
-
 
 // =========================
 // PARTIES
@@ -42,7 +40,9 @@ export const parties = pgTable("parties", {
 
   code: varchar("code", {
     length: 20,
-  }).notNull().unique(),
+  })
+    .notNull()
+    .unique(),
 
   status: varchar("status", {
     length: 20,
@@ -52,35 +52,38 @@ export const parties = pgTable("parties", {
     withTimezone: true,
   }).defaultNow(),
 
-   lastActivityAt: timestamp("last_activity_at", {
-        withTimezone: true,
-    }).defaultNow(),
+  lastActivityAt: timestamp("last_activity_at", {
+    withTimezone: true,
+  }).defaultNow(),
 });
 
 // =========================
 // PARTY MOVIES
 // =========================
 
-export const partyMovies = pgTable("party_movies", {
-  id: serial("id").primaryKey(),
+export const partyMovies = pgTable(
+  "party_movies",
+  {
+    id: serial("id").primaryKey(),
 
-  partyId: integer("party_id")
-    .notNull()
-    .references(() => parties.id, {
-      onDelete: "cascade",
-    }),
+    partyId: integer("party_id")
+      .notNull()
+      .references(() => parties.id, {
+        onDelete: "cascade",
+      }),
 
-  movieName: text("movie_name").notNull(),
+    movieName: text("movie_name").notNull(),
 
-  movieGenre: jsonb("movie_genre"),
+    movieGenre: jsonb("movie_genre"),
 
-  movieDescription: text("movie_description"),
+    movieDescription: text("movie_description"),
 
-  movieImage: text("movie_image"),
+    movieImage: text("movie_image"),
 
-  tmdbId: integer("tmdb_id").notNull(),
-});
-
+    tmdbId: integer("tmdb_id").notNull(),
+  },
+  (table) => [unique("party_movie_unique").on(table.partyId, table.tmdbId)],
+);
 
 // =========================
 // PARTY MEMBERS
@@ -97,10 +100,9 @@ export const partyMembers = pgTable("party_members", {
 
   guestId: uuid("guest_id"),
 
-  userId: text("user_id")
-    .references(() => users.id, {
-      onDelete: "cascade",
-    }),
+  userId: text("user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
 
   displayName: varchar("display_name", {
     length: 100,
@@ -146,16 +148,14 @@ export const votes = pgTable(
   (table) => [
     // One vote per party member
     unique("unique_party_member_movie_vote").on(
-  table.partyMemberId,
-  table.partyMovieId
-)
-
-  ]
+      table.partyMemberId,
+      table.partyMovieId,
+    ),
+  ],
 );
 
-
 // ======================================================
-// RELATIONS 
+// RELATIONS
 // ======================================================
 
 export const relations = defineRelations(
@@ -210,7 +210,7 @@ export const relations = defineRelations(
         to: r.partyMovies.id,
       }),
     },
-  })
+  }),
 );
 
 // Insert types
