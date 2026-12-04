@@ -3,10 +3,11 @@ import { getAuth } from "@clerk/express";
 import { eq } from "drizzle-orm";
 import * as queries from "../db/queries";
 import { db } from "../db";
-import { parties } from "../db/schema";
+import { parties,partyMembers,users } from "../db/schema";
 import { generatePartyCode } from "../utils/generatePartyCode";
 
 // CREATE PARTY
+
 export const createParty = async (req: Request, res: Response) => {
   try {
     const { userId } = getAuth(req);
@@ -17,33 +18,63 @@ export const createParty = async (req: Request, res: Response) => {
       });
     }
 
-    let partyCode: string;
-    let existingParty;
+    // Get the registered user's details
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
 
-    // Generate a code until we find one that isn't already used
-    do {
-      partyCode = generatePartyCode();
+    if (!user) {
+      return res.status(404).json({
+        error: "User not found. Please sync your account first.",
+      });
+    }
 
-      [existingParty] = await db
-        .select()
-        .from(parties)
-        .where(eq(parties.code, partyCode));
-    } while (existingParty);
+    const result = await db.transaction(async (tx) => {
+      let partyCode: string;
+      let existingParty;
 
-    // Save the new party
-    const [newParty] = await db
-      .insert(parties)
-      .values({
-        code: partyCode,
-        hostUserId: userId,
-        status: "waiting",
-      })
-      .returning();
+      // Generate a unique party code
+      do {
+        partyCode = generatePartyCode();
+
+        [existingParty] = await tx
+          .select()
+          .from(parties)
+          .where(eq(parties.code, partyCode));
+      } while (existingParty);
+
+      // Create the party
+      const [newParty] = await tx
+        .insert(parties)
+        .values({
+          code: partyCode,
+          hostUserId: userId,
+          status: "waiting",
+        })
+        .returning();
+
+      // Add the host to party members
+      const [hostMember] = await tx
+        .insert(partyMembers)
+        .values({
+          partyId: newParty.id,
+          userId: userId,
+          displayName: user.name || "Host",
+        })
+        .returning();
+
+      return {
+        party: newParty,
+        hostMember,
+      };
+    });
 
     return res.status(201).json({
       message: "Party created successfully",
-      party: newParty,
+      party: result.party,
     });
+
   } catch (error) {
     console.error("Error creating party:", error);
 

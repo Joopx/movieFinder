@@ -10,7 +10,7 @@ if(!process.env.DATABASE_URL){
 const pool = new Pool({ connectionString: process.env.DATABASE_URL}); //init psql connection pool
 
 pool.on("connect",()=>{
-    console.log("Database connected successfullu")
+    console.log("Database connected successfully")
 });
 
 pool.on("error",(err)=>{

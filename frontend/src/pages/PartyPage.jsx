@@ -437,7 +437,7 @@ const guestId = isGuest? localStorage.getItem("guestId"): null;
                   <img
                     src={movie.poster}
                     alt={`${movie.title} poster`}
-                    className="aspect-[2/3] w-full bg-gray-800 object-cover"
+                    className="aspect-2/3 w-full bg-gray-800 object-cover"
                     loading="lazy"
                   />
 
