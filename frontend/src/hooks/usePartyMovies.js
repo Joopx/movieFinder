@@ -11,6 +11,8 @@ import {
   removeMovieFromParty,
 } from "../lib/api";
 
+import { searchMovies } from "../lib/api";
+
 // Get all movies in a party
 export const usePartyMovies = (partyId) => {
   return useQuery({
@@ -56,3 +58,11 @@ export const useRemoveMovie = () => {
   });
 };
 
+//search movie
+export const useSearchMovies = (query) => {
+  return useQuery({
+    queryKey: ["searchMovies", query],
+    queryFn: () => searchMovies(query),
+    enabled: query.trim().length >= 2,
+  });
+};

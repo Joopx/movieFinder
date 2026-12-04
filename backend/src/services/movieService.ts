@@ -2,11 +2,14 @@ import axios from "axios";
 import "dotenv/config";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
-
+console.log(
+  "TMDB token loaded:",
+  Boolean(process.env.TMDB_ACCESS_TOKEN)
+);
 const tmdbApi = axios.create({
     baseURL: TMDB_BASE_URL,
     headers:{
-        Authorization: `Bearer ${process.env.TMD_ACCESS_TOKEN}`,
+        Authorization: `Bearer ${process.env.TMDB_ACCESS_TOKEN}`,
         accept: "application/json",
     },
 });

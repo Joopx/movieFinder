@@ -71,7 +71,7 @@ export const searchMovies = async (query, page = 1) => {
   const { data } = await api.get("/movies/search", {
     params: { query, page },
   });
-  return data;
+  return data.movies;
 };
 
 export const getMovieDetails = async (movieId) => {
