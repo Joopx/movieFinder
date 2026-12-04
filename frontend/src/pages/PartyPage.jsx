@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth, useClerk } from "@clerk/react";
 import { useParty } from "../hooks/useParty";
+import { usePartyMembers } from "../hooks/usePartyMembers";
 
 import {
   CircleUser,
@@ -68,14 +69,6 @@ const sampleMovies = [
   },
 ];
 
-const initialMembers = [
-  { id: 1, name: "You", role: "Host" },
-  { id: 2, name: "Alex", role: "Member" },
-  { id: 3, name: "Sam", role: "Member" },
-];
-
-
-
 function PartyPage() {
   const navigate = useNavigate();
 
@@ -84,22 +77,26 @@ function PartyPage() {
 
   const isGuest = localStorage.getItem("guestMode") === "true";
 
-const guestId = isGuest? localStorage.getItem("guestId"): null;
+  const guestId = isGuest ? localStorage.getItem("guestId") : null;
 
   const [activeTab, setActiveTab] = useState("voting");
   const [movies, setMovies] = useState(initialMovies);
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState(false);
   const [votedMovies, setVotedMovies] = useState([]);
-  const [members] = useState(initialMembers);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const location = useLocation();
   const party = location.state?.party;
-
   const partyId = party?.id;
 
-  const { data: partyData, isLoading, isError } = useParty(partyId,guestId);
+  const {
+    data: members = [],
+    isLoading: membersLoading,
+    isError: membersError,
+  } = usePartyMembers(partyId);
+
+  const { data: partyData, isLoading, isError } = useParty(partyId, guestId);
 
   const partyCode = partyData?.code || party?.code || "";
 
@@ -194,7 +191,7 @@ const guestId = isGuest? localStorage.getItem("guestId"): null;
   if (isError) {
     return <p className="text-red-400">Failed to load party.</p>;
   }
-  
+
   return (
     <main className="min-h-screen text text-white">
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
@@ -480,32 +477,55 @@ const guestId = isGuest? localStorage.getItem("guestId"): null;
           <section className="mt-7">
             <h2 className="text-xl font-bold sm:text-2xl">Party members</h2>
 
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-shadow-xs text-gray-600">
               Everyone watching and voting together.
             </p>
 
             <div className="mt-5 space-y-3">
-              {members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#151520] p-4"
-                >
-                  <div className="rounded-full bg-fuchsia-600/15 p-2.5 text-fuchsia-300">
-                    <CircleUser size={24} />
-                  </div>
+              {membersLoading && (
+                <p className="text-gray-400">Loading members...</p>
+              )}
 
-                  <div className="flex-1">
-                    <p className="font-semibold">{member.name}</p>
-                    <p className="mt-1 text-xs text-gray-400">{member.role}</p>
-                  </div>
+              {membersError && (
+                <p className="text-red-400">Failed to load party members.</p>
+              )}
 
-                  {member.role === "Host" && (
-                    <span className="rounded-full bg-fuchsia-600/15 px-3 py-1 text-xs font-semibold text-fuchsia-300">
-                      Host
-                    </span>
-                  )}
-                </div>
-              ))}
+              {!membersLoading && !membersError && members.length === 0 && (
+                <p className="text-gray-400">No members have joined yet.</p>
+              )}
+
+              {!membersLoading &&
+                !membersError &&
+                members.map((member) => {
+                  const isHost = member.userId === partyData?.hostUserId;
+
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#151520] p-4"
+                    >
+                      <div className="rounded-full bg-fuchsia-600/15 p-2.5 text-fuchsia-300">
+                        <CircleUser size={24} />
+                      </div>
+
+                      <div className="flex-1">
+                        <p className="font-semibold text-white">
+                          {member.displayName}
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          {isHost ? "Host" : "Member"}
+                        </p>
+                      </div>
+
+                      {isHost && (
+                        <span className="rounded-full bg-fuchsia-600/15 px-3 py-1 text-xs font-semibold text-fuchsia-300">
+                          Host
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           </section>
         )}
@@ -515,13 +535,6 @@ const guestId = isGuest? localStorage.getItem("guestId"): null;
 }
 
 export default PartyPage;
-
-
-
-
-
-
-
 
 // import CircleUser from  "../assets/circle-user.svg"
 
